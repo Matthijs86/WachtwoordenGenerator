@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    >
+
+    <meta
+        name="theme-color"
+        content="#09090f"
+    >
+
+    <meta
+        name="description"
+        content="Wachtwoorden Generator - Maak sterke wachtwoorden."
+    >
+
+    <title>Wachtwoorden Generator</title>
+
+    <link
+        rel="manifest"
+        href="manifest.json"
+    >
+
+    <link
+        rel="icon"
+        type="image/png"
+        sizes="192x192"
+        href="wachtwoorden-icon-192x192.png"
+    >
+
+    <link
+        rel="apple-touch-icon"
+        href="wachtwoorden-icon-192x192.png"
+    >
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+
+<body>
+
+    <main class="wachtwoorden-app">
+
+        <header class="app-header">
+
+            <h1>WACHTWOORDEN</h1>
+
+            <p>GENERATOR</p>
+
+        </header>
+
+
+        <section class="generator">
+
+            <!-- LENGTE -->
+
+            <div class="instelling">
+
+                <div class="instelling-header">
+
+                    <label for="lengteSlider">
+                        Lengte
+                    </label>
+
+                    <span id="lengteDisplay">
+                        Lengte: 12
+                    </span>
+
+                </div>
+
+                <input
+                    id="lengteSlider"
+                    type="range"
+                    min="8"
+                    max="32"
+                    value="12"
+                >
+
+            </div>
+
+
+            <!-- TEKENS -->
+
+            <div class="tekens">
+
+                <label class="checkbox-optie">
+
+                    <input
+                        id="hoofdletters"
+                        type="checkbox"
+                        checked
+                    >
+
+                    <span>
+                        Hoofdletters
+                        <small>A-Z</small>
+                    </span>
+
+                </label>
+
+
+                <label class="checkbox-optie">
+
+                    <input
+                        id="kleineLetters"
+                        type="checkbox"
+                        checked
+                    >
+
+                    <span>
+                        Kleine letters
+                        <small>a-z</small>
+                    </span>
+
+                </label>
+
+
+                <label class="checkbox-optie">
+
+                    <input
+                        id="cijfers"
+                        type="checkbox"
+                        checked
+                    >
+
+                    <span>
+                        Cijfers
+                        <small>0-9</small>
+                    </span>
+
+                </label>
+
+
+                <label class="checkbox-optie">
+
+                    <input
+                        id="symbolen"
+                        type="checkbox"
+                        checked
+                    >
+
+                    <span>
+                        Symbolen
+                        <small>!@#$%</small>
+                    </span>
+
+                </label>
+
+            </div>
+
+
+            <!-- GENERATE -->
+
+            <button
+                id="generateKnop"
+                class="grote-knop generate"
+                type="button"
+            >
+                ⚡ GENERATE PASSWORD
+            </button>
+
+
+            <!-- WACHTWOORD -->
+
+            <div class="wachtwoord-vak">
+
+                <label for="wachtwoordDisplay">
+                    JOUW WACHTWOORD
+                </label>
+
+                <div
+                    id="wachtwoordDisplay"
+                    class="wachtwoord-display"
+                    aria-live="polite"
+                >
+                    Klik op Generate
+                </div>
+
+            </div>
+
+
+            <!-- COPY -->
+
+            <button
+                id="copyKnop"
+                class="grote-knop copy"
+                type="button"
+            >
+                📋 COPY
+            </button>
+
+
+            <div
+                id="copyMelding"
+                class="copy-melding"
+                aria-live="polite"
+            ></div>
+
+        </section>
+
+
+        <footer>
+
+            <span>
+                Veilig • Simpel • Offline
+            </span>
+
+        </footer>
+
+    </main>
+
+
+    <script>
+
+        window.addEventListener(
+            "load",
+            () => {
+
+                if ("serviceWorker" in navigator) {
+
+                    navigator.serviceWorker
+                        .register("./sw.js");
+
+                }
+
+            }
+        );
+
+    </script>
+
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
+

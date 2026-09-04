@@ -1,0 +1,24 @@
+{
+    "name": "Wachtwoorden Generator",
+    "short_name": "Wachtwoorden",
+    "description": "Genereer sterke wachtwoorden eenvoudig en veilig.",
+    "start_url": "./",
+    "display": "standalone",
+    "background_color": "#09090f",
+    "theme_color": "#09090f",
+    "orientation": "portrait",
+    "lang": "nl",
+    "icons": [
+        {
+            "src": "wachtwoorden-icon-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "wachtwoorden-icon-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}
+
