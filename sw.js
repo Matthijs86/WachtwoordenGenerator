@@ -3,13 +3,14 @@
 // SERVICE WORKER
 // ======================================
 
-const CACHE_NAME = "wachtwoorden-v1";
+const CACHE_NAME = "wachtwoorden-v2";
 
 const APP_BESTANDEN = [
     "./",
     "./index.html",
     "./style.css",
     "./script.js",
+    "./kluis.js",
     "./manifest.json",
     "./wachtwoorden-icon-192x192.png",
     "./wachtwoorden-icon-512x512.png"
