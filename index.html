@@ -206,6 +206,17 @@
                 aria-live="polite"
             ></div>
 
+<!-- ==================================
+     BEVEILIGDE WACHTWOORDKLUIS
+================================== -->
+
+        <button
+            id="kluisOpenenKnop"
+            type="button"
+            >
+    🔐 Mijn wachtwoorden
+        </button>  
+
         </section>
 
 
@@ -238,8 +249,148 @@
 
     </script>
 
+<!-- ==================================
+     BEVEILIGDE WACHTWOORDKLUIS
+================================== -->
 
-    <script src="script.js"></script>
+<section
+    id="kluisScherm"
+    class="kluis-scherm"
+    hidden
+>
+
+    <h2>🔐 Mijn wachtwoorden</h2>
+
+    <div id="kluisInlogScherm">
+
+        <p id="kluisUitleg">
+            Voer je hoofdwachtwoord in.
+        </p>
+
+        <input
+            id="kluisHoofdwachtwoord"
+            type="password"
+            placeholder="Hoofdwachtwoord"
+            autocomplete="current-password"
+        >
+
+        <input
+            id="kluisHoofdwachtwoordBevestigen"
+            type="password"
+            placeholder="Hoofdwachtwoord herhalen"
+            autocomplete="new-password"
+            hidden
+        >
+
+        <button
+            id="kluisOntgrendelKnop"
+            type="button"
+        >
+            🔓 Kluis openen
+        </button>
+
+        <p
+            id="kluisFoutmelding"
+            aria-live="polite"
+        ></p>
+
+    </div>
+
+    <div id="kluisInhoud" hidden>
+
+    <h3>🔐 Opgeslagen wachtwoorden</h3>
+
+    <button
+        id="nieuwWachtwoordKnop"
+        type="button"
+    >
+        ➕ Account toevoegen
+    </button>
+
+
+    <!-- NIEUW ACCOUNT -->
+
+    <div id="nieuwWachtwoordFormulier" hidden>
+
+        <h3>Nieuw account opslaan</h3>
+
+        <label for="accountNaam">
+            Website of app
+        </label>
+
+        <input
+            id="accountNaam"
+            type="text"
+            placeholder="Bijvoorbeeld: Google"
+            autocomplete="off"
+        >
+
+
+        <label for="accountGebruikersnaam">
+            Gebruikersnaam of e-mailadres
+        </label>
+
+        <input
+            id="accountGebruikersnaam"
+            type="text"
+            placeholder="Gebruikersnaam of e-mail"
+            autocomplete="off"
+        >
+
+
+        <label for="accountWachtwoord">
+            Wachtwoord
+        </label>
+
+        <input
+            id="accountWachtwoord"
+            type="password"
+            placeholder="Wachtwoord"
+            autocomplete="new-password"
+        >
+
+
+        <button
+            id="accountOpslaanKnop"
+            type="button"
+        >
+            💾 Account opslaan
+        </button>
+
+        <button
+            id="accountAnnulerenKnop"
+            type="button"
+        >
+            Annuleren
+        </button>
+
+        <p
+            id="accountMelding"
+            aria-live="polite"
+        ></p>
+
+        </div>
+
+
+        <!-- OPGESLAGEN ACCOUNTS -->
+
+        <div id="kluisWachtwoordenLijst"></div>
+
+        </div>
+    
+
+
+    <button
+        id="terugNaarGeneratorKnop"
+        type="button"
+    >
+        ← Terug naar generator
+    </button>
+
+</section>
+
+<script src="kluis.js"></script>
+<script src="script.js"></script>
 
 </body>
 
