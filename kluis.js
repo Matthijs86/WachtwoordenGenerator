@@ -128,9 +128,12 @@ async function encryptieSleutelMaken(
 // GEGEVENS VERSLEUTELEN
 // ======================================
 
-async function gegevensVersleutelen(gegevens) {
+async function gegevensVersleutelen(
+    gegevens,
+    sleutel = kluisSleutel
+) {
 
-    if (!kluisSleutel) {
+    if (!sleutel) {
 
         throw new Error(
             "De kluis is niet ontgrendeld."
@@ -161,7 +164,7 @@ async function gegevensVersleutelen(gegevens) {
                 iv: iv
             },
 
-            kluisSleutel,
+            sleutel,
 
             data
 
@@ -180,14 +183,16 @@ async function gegevensVersleutelen(gegevens) {
 
 }
 
-
 // ======================================
 // GEGEVENS ONTSLEUTELEN
 // ======================================
 
-async function gegevensOntsleutelen(opslag) {
+async function gegevensOntsleutelen(
+    opslag,
+    sleutel = kluisSleutel
+) {
 
-    if (!kluisSleutel) {
+    if (!sleutel) {
 
         throw new Error(
             "De kluis is niet ontgrendeld."
@@ -212,7 +217,7 @@ async function gegevensOntsleutelen(opslag) {
                 iv: iv
             },
 
-            kluisSleutel,
+            sleutel,
 
             data
 
@@ -433,6 +438,7 @@ function kluisOphalen(
     });
 
 }
+
 // ======================================
 // HOOFDWACHTWOORD INSTELLEN
 // ======================================
@@ -528,8 +534,609 @@ async function kluisInstellen(hoofdwachtwoord) {
     }
 
 }
+// ======================================
+// ALLE KLUISGEGEVENS OPHALEN
+// ======================================
+
+function kluisAllesOphalen(opslagNaam) {
+
+    return new Promise((resolve, reject) => {
+
+        const transactie =
+            kluisDatabase.transaction(
+                opslagNaam,
+                "readonly"
+            );
+
+        const opslag =
+            transactie.objectStore(
+                opslagNaam
+            );
+
+        const aanvraag =
+            opslag.getAll();
+
+        aanvraag.onsuccess = () => {
+
+            resolve(
+                aanvraag.result || []
+            );
+
+        };
+
+        aanvraag.onerror = () => {
+
+            reject(aanvraag.error);
+
+        };
+
+    });
+
+}
+// ======================================
+// HOOFDWACHTWOORD VEILIG WIJZIGEN
+// ======================================
+
+async function kluisHoofdwachtwoordWijzigen(
+    huidigHoofdwachtwoord,
+    nieuwHoofdwachtwoord
+) {
+
+    if (nieuwHoofdwachtwoord.length < 14) {
+
+        throw new Error(
+            "Gebruik minimaal 14 tekens voor je nieuwe hoofdwachtwoord."
+        );
+
+    }
 
 
+   // HUIDIG HOOFDWACHTWOORD CONTROLEREN
+
+const oudeSessieSleutel = kluisSleutel;
+
+const oudeSessieStatus = kluisOntgrendeld;
+
+
+const huidigCorrect =
+    await kluisOntgrendelen(
+        huidigHoofdwachtwoord
+    );
+
+
+if (!huidigCorrect) {
+
+    kluisSleutel = oudeSessieSleutel;
+
+    kluisOntgrendeld = oudeSessieStatus;
+
+    if (kluisOntgrendeld) {
+
+        kluisTimerOpnieuwStarten();
+
+    }
+
+    throw new Error(
+        "Je huidige hoofdwachtwoord is niet correct."
+    );
+
+}
+
+
+const oudeSleutel =
+    kluisSleutel;
+
+
+    // BESTAANDE ACCOUNTS OPHALEN
+
+    const oudeRecords =
+        await new Promise((resolve, reject) => {
+
+            const transactie =
+                kluisDatabase.transaction(
+                    "wachtwoorden",
+                    "readonly"
+                );
+
+            const aanvraag =
+                transactie
+                    .objectStore("wachtwoorden")
+                    .getAll();
+
+            aanvraag.onsuccess = () => {
+
+                resolve(aanvraag.result);
+
+            };
+
+            aanvraag.onerror = () => {
+
+                reject(aanvraag.error);
+
+            };
+
+        });
+
+
+    // NIEUWE SLEUTEL MAKEN
+
+    const nieuweSaltWaarde =
+    nieuweSalt();
+
+
+   const nieuweSleutel =
+    await encryptieSleutelMaken(
+        nieuwHoofdwachtwoord,
+        nieuweSaltWaarde
+    );
+
+
+    // ALLE ACCOUNTS OPNIEUW VERSLEUTELEN
+
+    const nieuweRecords = [];
+
+    for (const record of oudeRecords) {
+
+        const gegevens =
+            await gegevensOntsleutelen(
+                record.versleuteld,
+                oudeSleutel
+            );
+
+
+        const nieuweVersleuteling =
+            await gegevensVersleutelen(
+                gegevens,
+                nieuweSleutel
+            );
+
+
+        nieuweRecords.push({
+
+            id: record.id,
+
+            versleuteld: nieuweVersleuteling,
+
+            aangemaakt: record.aangemaakt
+
+        });
+
+    }
+
+
+    // NIEUWE BEVEILIGINGSCONTROLE MAKEN
+
+    const nieuweControle =
+        await gegevensVersleutelen(
+
+            {
+                controle: KLUIS_CONTROLETEKST
+            },
+
+            nieuweSleutel
+
+        );
+
+
+    // ALLES SAMEN OPSLAAN IN ÉÉN TRANSACTIE
+
+    await new Promise((resolve, reject) => {
+
+        const transactie =
+            kluisDatabase.transaction(
+                ["wachtwoorden", "instellingen"],
+                "readwrite"
+            );
+
+
+        const wachtwoordenOpslag =
+            transactie.objectStore(
+                "wachtwoorden"
+            );
+
+
+        const instellingenOpslag =
+            transactie.objectStore(
+                "instellingen"
+            );
+
+
+        nieuweRecords.forEach((record) => {
+
+            wachtwoordenOpslag.put(record);
+
+        });
+
+
+        instellingenOpslag.put({
+
+            id: "beveiliging",
+
+            salt: Array.from(nieuweSaltWaarde), 
+
+            controle: nieuweControle
+
+        });
+
+
+        transactie.oncomplete = () => {
+
+            resolve(true);
+
+        };
+
+
+        transactie.onerror = () => {
+
+            reject(transactie.error);
+
+        };
+
+
+        transactie.onabort = () => {
+
+            reject(transactie.error);
+
+        };
+
+    });
+
+
+    // NIEUWE SLEUTEL ACTIEF MAKEN
+
+    kluisSleutel =
+        nieuweSleutel;
+
+    kluisOntgrendeld = true;
+
+    kluisTimerOpnieuwStarten();
+
+
+    return true;
+
+}
+
+// ======================================
+// VERSLEUTELDE BACK-UP MAKEN
+// ======================================
+
+async function kluisBackupMaken() {
+
+    if (!kluisOntgrendeld || !kluisSleutel) {
+
+        throw new Error(
+            "Ontgrendel eerst de kluis."
+        );
+
+    }
+
+    const instellingen =
+        await kluisOphalen(
+            "instellingen",
+            "beveiliging"
+        );
+
+    const wachtwoorden =
+        await kluisAllesOphalen(
+            "wachtwoorden"
+        );
+
+    const backup = {
+
+        formaat: "WachtwoordenGenerator-backup",
+
+        versie: 1,
+
+        aangemaakt: new Date().toISOString(),
+
+        instellingen: instellingen,
+
+        wachtwoorden: wachtwoorden
+
+    };
+
+    const bestand = new Blob(
+        [
+            JSON.stringify(
+                backup,
+                null,
+                2
+            )
+        ],
+        {
+            type: "application/json"
+        }
+    );
+
+    const bestandsnaam =
+        "wachtwoorden-backup-" +
+        new Date().toISOString().slice(0, 10) +
+        ".json";
+
+    const backupBestand = new File(
+        [bestand],
+        bestandsnaam,
+        {
+            type: "application/json"
+        }
+    );
+
+    if (
+        navigator.canShare &&
+        navigator.canShare({
+            files: [backupBestand]
+        })
+    ) {
+
+        await navigator.share({
+
+            files: [backupBestand],
+
+            title: "Versleutelde wachtwoorden-back-up"
+
+        });
+
+    } else {
+
+        const downloadUrl =
+            URL.createObjectURL(bestand);
+
+        const downloadLink =
+            document.createElement("a");
+
+        downloadLink.href = downloadUrl;
+
+        downloadLink.download = bestandsnaam;
+
+        downloadLink.click();
+
+        setTimeout(() => {
+
+            URL.revokeObjectURL(downloadUrl);
+
+        }, 1000);
+
+    }
+
+    return true;
+
+}
+
+
+// ======================================
+// VERSLEUTELDE BACK-UP HERSTELLEN
+// ======================================
+
+async function kluisBackupHerstellen(
+    bestand,
+    hoofdwachtwoord
+) {
+
+    if (!bestand || !hoofdwachtwoord) {
+
+        throw new Error(
+            "Selecteer een back-up en vul het hoofdwachtwoord in."
+        );
+
+    }
+
+    const tekst =
+        await bestand.text();
+
+    let backup;
+
+    try {
+
+        backup = JSON.parse(tekst);
+
+    } catch (fout) {
+
+        throw new Error(
+            "Dit bestand is geen geldige back-up."
+        );
+
+    }
+
+    if (
+        backup.formaat !== "WachtwoordenGenerator-backup" ||
+        backup.versie !== 1 ||
+        !backup.instellingen ||
+        !Array.isArray(backup.wachtwoorden)
+    ) {
+
+        throw new Error(
+            "Het back-upbestand heeft een onbekend formaat."
+        );
+
+    }
+
+    if (
+        !Array.isArray(backup.instellingen.salt) ||
+        !backup.instellingen.controle
+    ) {
+
+        throw new Error(
+            "De beveiligingsgegevens in de back-up ontbreken."
+        );
+
+    }
+
+    const salt =
+        new Uint8Array(
+            backup.instellingen.salt
+        );
+
+    const herstelsleutel =
+        await encryptieSleutelMaken(
+            hoofdwachtwoord,
+            salt
+        );
+
+    let controle;
+
+    try {
+
+        controle =
+            await gegevensOntsleutelen(
+                backup.instellingen.controle,
+                herstelsleutel
+            );
+
+    } catch (fout) {
+
+        throw new Error(
+            "Het hoofdwachtwoord klopt niet of de back-up is beschadigd."
+        );
+
+    }
+
+    if (
+        controle.controle !==
+        KLUIS_CONTROLETEKST
+    ) {
+
+        throw new Error(
+            "Het hoofdwachtwoord klopt niet."
+        );
+
+    }
+
+    for (const account of backup.wachtwoorden) {
+
+        if (
+            !account.id ||
+            !account.versleuteld
+        ) {
+
+            throw new Error(
+                "Er staat een ongeldig account in de back-up."
+            );
+
+        }
+
+        try {
+
+            const gegevens =
+                await gegevensOntsleutelen(
+                    account.versleuteld,
+                    herstelsleutel
+                );
+
+            if (
+                !gegevens ||
+                typeof gegevens.naam !== "string" ||
+                typeof gegevens.gebruikersnaam !== "string" ||
+                typeof gegevens.wachtwoord !== "string"
+            ) {
+
+                throw new Error(
+                    "Ongeldige accountgegevens."
+                );
+
+            }
+
+        } catch (fout) {
+
+            throw new Error(
+                "Een account in de back-up kan niet worden ontsleuteld."
+            );
+
+        }
+
+    }
+
+    const bestaandeInstellingen =
+        await kluisOphalen(
+            "instellingen",
+            "beveiliging"
+        );
+
+    const bestaandeWachtwoorden =
+        await kluisAllesOphalen(
+            "wachtwoorden"
+        );
+
+    if (
+        bestaandeInstellingen ||
+        bestaandeWachtwoorden.length > 0
+    ) {
+
+        const bevestiging = confirm(
+            "Let op: je huidige kluis wordt volledig vervangen door de back-up. Weet je zeker dat je wilt doorgaan?"
+        );
+
+        if (!bevestiging) {
+
+            return false;
+
+        }
+
+    }
+
+    await new Promise((resolve, reject) => {
+
+        const transactie =
+            kluisDatabase.transaction(
+                [
+                    "instellingen",
+                    "wachtwoorden"
+                ],
+                "readwrite"
+            );
+
+        const instellingenOpslag =
+            transactie.objectStore(
+                "instellingen"
+            );
+
+        const wachtwoordenOpslag =
+            transactie.objectStore(
+                "wachtwoorden"
+            );
+
+        instellingenOpslag.clear();
+
+        wachtwoordenOpslag.clear();
+
+        instellingenOpslag.put(
+            backup.instellingen
+        );
+
+        backup.wachtwoorden.forEach((account) => {
+
+            wachtwoordenOpslag.put(account);
+
+        });
+
+        transactie.oncomplete = () => {
+
+            resolve();
+
+        };
+
+        transactie.onerror = () => {
+
+            reject(transactie.error);
+
+        };
+
+        transactie.onabort = () => {
+
+            reject(transactie.error);
+
+        };
+
+    });
+
+    kluisSleutel = herstelsleutel;
+
+    kluisOntgrendeld = true;
+
+    kluisTimerOpnieuwStarten();
+
+    return true;
+
+}
 // ======================================
 // HOOFDWACHTWOORD CONTROLEREN
 // ======================================
@@ -1514,5 +2121,322 @@ document.addEventListener(
         }
 
     });
+        // ======================================
+    // HOOFDWACHTWOORD WIJZIGEN - FORMULIER
+    // ======================================
 
+    const hoofdwachtwoordWijzigenKnop =
+        document.getElementById(
+            "hoofdwachtwoordWijzigenKnop"
+        );
+
+    const hoofdwachtwoordWijzigenFormulier =
+        document.getElementById(
+            "hoofdwachtwoordWijzigenFormulier"
+        );
+
+    const hoofdwachtwoordWijzigenAnnulerenKnop =
+        document.getElementById(
+            "hoofdwachtwoordWijzigenAnnulerenKnop"
+        );
+
+
+    hoofdwachtwoordWijzigenKnop.addEventListener(
+        "click",
+        () => {
+
+            hoofdwachtwoordWijzigenFormulier.hidden = false;
+
+            document.getElementById(
+                "hoofdwachtwoordWijzigenMelding"
+            ).textContent = "";
+
+            document.getElementById(
+                "huidigHoofdwachtwoord"
+            ).focus();
+
+        }
+    );
+
+
+    hoofdwachtwoordWijzigenAnnulerenKnop.addEventListener(
+        "click",
+        () => {
+
+            hoofdwachtwoordWijzigenFormulier.hidden = true;
+
+            document.getElementById(
+                "huidigHoofdwachtwoord"
+            ).value = "";
+
+            document.getElementById(
+                "nieuwHoofdwachtwoord"
+            ).value = "";
+
+            document.getElementById(
+                "nieuwHoofdwachtwoordBevestigen"
+            ).value = "";
+
+            document.getElementById(
+                "hoofdwachtwoordWijzigenMelding"
+            ).textContent = "";
+
+        }
+    );
+   // ======================================
+// HOOFDWACHTWOORD WIJZIGEN OPSLAAN
+// ======================================
+
+const hoofdwachtwoordWijzigenOpslaanKnop =
+    document.getElementById(
+        "hoofdwachtwoordWijzigenOpslaanKnop"
+    );
+
+
+hoofdwachtwoordWijzigenOpslaanKnop.addEventListener(
+    "click",
+    async () => {
+
+        const huidig =
+            document.getElementById(
+                "huidigHoofdwachtwoord"
+            ).value;
+
+        const nieuw =
+            document.getElementById(
+                "nieuwHoofdwachtwoord"
+            ).value;
+
+        const bevestigen =
+            document.getElementById(
+                "nieuwHoofdwachtwoordBevestigen"
+            ).value;
+
+        const melding =
+            document.getElementById(
+                "hoofdwachtwoordWijzigenMelding"
+            );
+
+
+        if (!huidig || !nieuw || !bevestigen) {
+
+            melding.textContent =
+                "Vul alle drie de wachtwoordvelden in.";
+
+            return;
+
+        }
+
+
+        if (nieuw.length < 14) {
+
+            melding.textContent =
+                "Gebruik minimaal 14 tekens.";
+
+            return;
+
+        }
+
+
+        if (nieuw !== bevestigen) {
+
+            melding.textContent =
+                "De nieuwe wachtwoorden zijn niet hetzelfde.";
+
+            return;
+
+        }
+
+
+        if (huidig === nieuw) {
+
+            melding.textContent =
+                "Je nieuwe hoofdwachtwoord moet anders zijn.";
+
+            return;
+
+        }
+
+
+        hoofdwachtwoordWijzigenOpslaanKnop.disabled = true;
+
+
+        try {
+
+            await kluisHoofdwachtwoordWijzigen(
+                huidig,
+                nieuw
+            );
+
+
+            melding.textContent =
+                "Je hoofdwachtwoord is succesvol gewijzigd!";
+
+
+            document.getElementById(
+                "huidigHoofdwachtwoord"
+            ).value = "";
+
+            document.getElementById(
+                "nieuwHoofdwachtwoord"
+            ).value = "";
+
+            document.getElementById(
+                "nieuwHoofdwachtwoordBevestigen"
+            ).value = "";
+
+
+            await kluisLijstWeergeven();
+
+
+        } catch (fout) {
+
+            melding.textContent =
+                fout.message ||
+                "Het wijzigen is niet gelukt.";
+
+        } finally {
+
+            hoofdwachtwoordWijzigenOpslaanKnop.disabled = false;
+
+        }
+
+    }
+); 
+// ======================================
+// BACK-UP MAKEN
+// ======================================
+
+const kluisBackupMakenKnop =
+    document.getElementById(
+        "kluisBackupMakenKnop"
+    );
+
+kluisBackupMakenKnop.addEventListener(
+    "click",
+    async () => {
+
+        try {
+
+            kluisBackupMakenKnop.disabled = true;
+
+            await kluisBackupMaken();
+
+            alert(
+                "Je versleutelde back-up is aangemaakt."
+            );
+
+        } catch (fout) {
+
+            if (fout.name !== "AbortError") {
+
+                alert(
+                    fout.message ||
+                    "De back-up is niet gelukt."
+                );
+
+            }
+
+        } finally {
+
+            kluisBackupMakenKnop.disabled = false;
+
+        }
+
+    }
+);
+// ======================================
+// BACK-UP HERSTELLEN
+// ======================================
+
+const kluisBackupHerstellenKnop =
+    document.getElementById(
+        "kluisBackupHerstellenKnop"
+    );
+
+const kluisBackupBestand =
+    document.getElementById(
+        "kluisBackupBestand"
+    );
+
+let backupHoofdwachtwoord = null;
+
+
+kluisBackupHerstellenKnop.addEventListener(
+    "click",
+    () => {
+
+        backupHoofdwachtwoord =
+            prompt(
+                "Vul het hoofdwachtwoord van je back-up in:"
+            );
+
+        if (!backupHoofdwachtwoord) {
+
+            backupHoofdwachtwoord = null;
+
+            return;
+
+        }
+
+        kluisBackupBestand.click();
+
+    }
+);
+
+
+kluisBackupBestand.addEventListener(
+    "change",
+    async () => {
+
+        const bestand =
+            kluisBackupBestand.files[0];
+
+        if (!bestand || !backupHoofdwachtwoord) {
+
+            backupHoofdwachtwoord = null;
+
+            return;
+
+        }
+
+        try {
+
+            kluisBackupHerstellenKnop.disabled = true;
+
+            const resultaat =
+                await kluisBackupHerstellen(
+                    bestand,
+                    backupHoofdwachtwoord
+                );
+
+            if (resultaat) {
+
+                alert(
+                    "Je back-up is succesvol hersteld!"
+                );
+
+                await kluisLijstWeergeven();
+
+            }
+
+        } catch (fout) {
+
+            alert(
+                fout.message ||
+                "Het herstellen is niet gelukt."
+            );
+
+        } finally {
+
+            backupHoofdwachtwoord = null;
+
+            kluisBackupHerstellenKnop.disabled = false;
+
+            kluisBackupBestand.value = "";
+
+        }
+
+    }
+);
 });
