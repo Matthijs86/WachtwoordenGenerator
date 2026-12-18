@@ -372,13 +372,101 @@
         </div>
 
 
-        <!-- OPGESLAGEN ACCOUNTS -->
+       <!-- OPGESLAGEN ACCOUNTS -->
 
-        <div id="kluisWachtwoordenLijst"></div>
+<div id="kluisWachtwoordenLijst"></div>
 
-        </div>
+
+<!-- HOOFDWACHTWOORD WIJZIGEN -->
+
+<button
+    id="hoofdwachtwoordWijzigenKnop"
+    type="button"
+>
+    🔑 Hoofdwachtwoord wijzigen
+</button>
+<!-- HOOFDWACHTWOORD WIJZIGEN FORMULIER -->
+
+<div id="hoofdwachtwoordWijzigenFormulier" hidden>
+
+    <h3>🔑 Hoofdwachtwoord wijzigen</h3>
+
+    <label for="huidigHoofdwachtwoord">
+        Huidig hoofdwachtwoord
+    </label>
+
+    <input
+        id="huidigHoofdwachtwoord"
+        type="password"
+        placeholder="Huidig hoofdwachtwoord"
+        autocomplete="current-password"
+    >
+
+    <label for="nieuwHoofdwachtwoord">
+        Nieuw hoofdwachtwoord
+    </label>
+
+    <input
+        id="nieuwHoofdwachtwoord"
+        type="password"
+        placeholder="Nieuw hoofdwachtwoord"
+        autocomplete="new-password"
+    >
+
+    <label for="nieuwHoofdwachtwoordBevestigen">
+        Nieuw hoofdwachtwoord herhalen
+    </label>
+
+    <input
+        id="nieuwHoofdwachtwoordBevestigen"
+        type="password"
+        placeholder="Herhaal nieuw hoofdwachtwoord"
+        autocomplete="new-password"
+    >
+
+    <p>
+        Gebruik minimaal 14 tekens.
+    </p>
+
+    <button
+        id="hoofdwachtwoordWijzigenOpslaanKnop"
+        type="button"
+    >
+        💾 Nieuw hoofdwachtwoord opslaan
+    </button>
+
+    <button
+    id="hoofdwachtwoordWijzigenAnnulerenKnop"
+    type="button"
+>
+    Annuleren
+</button>
     
+    <p
+        id="hoofdwachtwoordWijzigenMelding"
+        aria-live="polite"
+    ></p>
+</div>
+    <button
+    type="button"
+    id="kluisBackupMakenKnop"
+>
+    💾 Back-up maken
+</button>
 
+<button
+    type="button"
+    id="kluisBackupHerstellenKnop"
+>
+    📂 Back-up herstellen
+</button>
+
+<input
+    type="file"
+    id="kluisBackupBestand"
+    accept=".json,application/json"
+    hidden
+>
 
     <button
         id="terugNaarGeneratorKnop"
@@ -387,6 +475,7 @@
         ← Terug naar generator
     </button>
 
+</div>
 </section>
 
 <script src="kluis.js"></script>
