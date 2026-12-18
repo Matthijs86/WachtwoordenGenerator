@@ -778,10 +778,24 @@ footer {
    ====================================== */
 
 .kluis-scherm {
-    margin-top: 25px;
+    width: 100%;
+    max-width: 520px;
+
+    margin: 25px auto;
     padding: 20px;
+
+    background: rgba(16, 16, 24, 0.96);
+
+    border: 2px solid #00c8ff;
     border-radius: 18px;
+
     text-align: center;
+
+    box-shadow:
+        0 0 6px #00c8ff,
+        0 0 14px rgba(0, 200, 255, 0.65),
+        0 0 28px rgba(176, 0, 255, 0.3),
+        inset 0 0 18px rgba(0, 200, 255, 0.06);
 }
 
 .kluis-scherm h2,
@@ -792,24 +806,96 @@ footer {
 .kluis-scherm input {
     display: block;
     width: 100%;
-    box-sizing: border-box;
+
     margin: 12px 0;
     padding: 14px;
+
+    background: #09090f;
+
+    border: 1px solid #00c8ff;
     border-radius: 12px;
+
+    color: #ffffff;
+
+    font-family: inherit;
+    font-size: 15px;
+
+    outline: none;
+
+    box-shadow:
+        0 0 5px rgba(0, 200, 255, 0.5),
+        inset 0 0 10px rgba(0, 200, 255, 0.08);
+}
+
+.kluis-scherm input::placeholder {
+    color: #92929f;
+}
+
+.kluis-scherm input:focus {
+    border-color: #b000ff;
+
+    box-shadow:
+        0 0 7px #b000ff,
+        0 0 16px rgba(176, 0, 255, 0.6);
 }
 
 .kluis-scherm button {
     display: block;
     width: 100%;
+    min-height: 48px;
+
     margin: 12px 0;
+    padding: 12px;
+
+    background: #0b0b11;
+
+    border: 1px solid #00c8ff;
+    border-radius: 12px;
+
+    color: #ffffff;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 900;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 0 5px #00c8ff,
+        0 0 12px rgba(0, 200, 255, 0.5);
+
+    transition:
+        transform 0.1s ease,
+        box-shadow 0.15s ease;
+}
+
+.kluis-scherm button:active {
+    transform: scale(0.97);
+}
+
+.kluis-scherm button:hover {
+    box-shadow:
+        0 0 7px #b000ff,
+        0 0 16px rgba(176, 0, 255, 0.7);
 }
 
 .kluis-account {
     margin-top: 20px;
     padding: 16px;
-    border: 1px solid currentColor;
+
+    background: #101018;
+
+    border: 1px solid #b000ff;
     border-radius: 14px;
+
+    color: #ffffff;
+
     overflow-wrap: anywhere;
+
+    box-shadow:
+        0 0 6px #b000ff,
+        0 0 14px rgba(176, 0, 255, 0.45),
+        inset 0 0 12px rgba(176, 0, 255, 0.06);
 }
 
 .kluis-account h3 {
@@ -838,9 +924,68 @@ footer {
     margin-top: 14px;
 }
 /* ======================================
+   KLUIS OPENEN KNOP
+   ====================================== */
+
+#kluisOpenenKnop {
+    width: 100%;
+    min-height: 58px;
+
+    background: #0b0b11;
+
+    border: 2px solid #00c8ff;
+    border-radius: 14px;
+
+    color: #ffffff;
+
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 1000;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 0 6px #00c8ff,
+        0 0 14px #00c8ff,
+        0 0 26px rgba(0, 200, 255, 0.6);
+}
+
+#kluisOpenenKnop:active {
+    transform: scale(0.96);
+}
+/* ======================================
    VERBORGEN SCHERMEN
    ====================================== */
 
 [hidden] {
     display: none !important;
+}
+/* ======================================
+   KLUIS TEKSTEN
+   ====================================== */
+
+.kluis-scherm h2 {
+    color: #ffffff;
+
+    text-shadow:
+        0 0 5px #00c8ff,
+        0 0 12px #00c8ff,
+        0 0 20px #b000ff;
+}
+
+.kluis-scherm h3 {
+    color: #ffffff;
+
+    text-shadow:
+        0 0 5px #b000ff,
+        0 0 12px #b000ff;
+}
+
+.kluis-scherm p,
+.kluis-scherm label {
+    color: #ffffff;
+}
+
+.kluis-scherm p {
+    line-height: 1.5;
 }
