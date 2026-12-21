@@ -860,48 +860,33 @@ async function kluisBackupMaken() {
             type: "application/json"
         }
     );
+    
+const downloadUrl =
+    URL.createObjectURL(bestand);
 
-    if (
-        navigator.canShare &&
-        navigator.canShare({
-            files: [backupBestand]
-        })
-    ) {
+const downloadLink =
+    document.createElement("a");
 
-        await navigator.share({
+downloadLink.href = downloadUrl;
 
-            files: [backupBestand],
+downloadLink.download = bestandsnaam;
 
-            title: "Versleutelde wachtwoorden-back-up"
+document.body.appendChild(downloadLink);
 
-        });
+downloadLink.click();
 
-    } else {
+document.body.removeChild(downloadLink);
 
-        const downloadUrl =
-            URL.createObjectURL(bestand);
+setTimeout(() => {
 
-        const downloadLink =
-            document.createElement("a");
+    URL.revokeObjectURL(downloadUrl);
 
-        downloadLink.href = downloadUrl;
+}, 10000);
 
-        downloadLink.download = bestandsnaam;
-
-        downloadLink.click();
-
-        setTimeout(() => {
-
-            URL.revokeObjectURL(downloadUrl);
-
-        }, 1000);
-
-    }
-
-    return true;
+return true;
 
 }
-
+   
 
 // ======================================
 // VERSLEUTELDE BACK-UP HERSTELLEN
@@ -2439,4 +2424,3 @@ kluisBackupBestand.addEventListener(
 
     }
 );
-
