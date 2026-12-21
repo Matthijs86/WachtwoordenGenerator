@@ -2330,39 +2330,18 @@ kluisBackupMakenKnop.addEventListener(
 
     }
 );
-// ======================================
 // BACK-UP HERSTELLEN
-// ======================================
 
 const kluisBackupHerstellenKnop =
-    document.getElementById(
-        "kluisBackupHerstellenKnop"
-    );
+    document.getElementById("kluisBackupHerstellenKnop");
 
 const kluisBackupBestand =
-    document.getElementById(
-        "kluisBackupBestand"
-    );
-
-let backupHoofdwachtwoord = null;
+    document.getElementById("kluisBackupBestand");
 
 
 kluisBackupHerstellenKnop.addEventListener(
     "click",
     () => {
-
-        backupHoofdwachtwoord =
-            prompt(
-                "Vul het hoofdwachtwoord van je back-up in:"
-            );
-
-        if (!backupHoofdwachtwoord) {
-
-            backupHoofdwachtwoord = null;
-
-            return;
-
-        }
 
         kluisBackupBestand.click();
 
@@ -2377,12 +2356,16 @@ kluisBackupBestand.addEventListener(
         const bestand =
             kluisBackupBestand.files[0];
 
-        if (!bestand || !backupHoofdwachtwoord) {
-
-            backupHoofdwachtwoord = null;
-
+        if (!bestand) {
             return;
+        }
 
+        const backupHoofdwachtwoord =
+            prompt("Vul het hoofdwachtwoord van je back-up in:");
+
+        if (!backupHoofdwachtwoord) {
+            kluisBackupBestand.value = "";
+            return;
         }
 
         try {
@@ -2397,9 +2380,7 @@ kluisBackupBestand.addEventListener(
 
             if (resultaat) {
 
-                alert(
-                    "Je back-up is succesvol hersteld!"
-                );
+                alert("Je back-up is succesvol hersteld!");
 
                 await kluisLijstWeergeven();
 
@@ -2413,8 +2394,6 @@ kluisBackupBestand.addEventListener(
             );
 
         } finally {
-
-            backupHoofdwachtwoord = null;
 
             kluisBackupHerstellenKnop.disabled = false;
 
