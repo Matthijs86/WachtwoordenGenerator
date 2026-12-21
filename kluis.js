@@ -892,34 +892,24 @@ return true;
 // VERSLEUTELDE BACK-UP HERSTELLEN
 // ======================================
 
-async function kluisBackupHerstellen(
-    bestand,
-    hoofdwachtwoord
-) {
+async function kluisBackupHerstellen(bestand) {
 
-    if (!bestand || !hoofdwachtwoord) {
-
-        throw new Error(
-            "Selecteer een back-up en vul het hoofdwachtwoord in."
-        );
-
+    if (!kluisOntgrendeld || !kluisSleutel) {
+        throw new Error("Ontgrendel eerst de kluis.");
     }
 
-    const tekst =
-        await bestand.text();
+    if (!bestand) {
+        throw new Error("Selecteer een back-upbestand.");
+    }
+
+    const tekst = await bestand.text();
 
     let backup;
 
     try {
-
         backup = JSON.parse(tekst);
-
     } catch (fout) {
-
-        throw new Error(
-            "Dit bestand is geen geldige back-up."
-        );
-
+        throw new Error("Dit bestand is geen geldige back-up.");
     }
 
     if (
@@ -928,84 +918,41 @@ async function kluisBackupHerstellen(
         !backup.instellingen ||
         !Array.isArray(backup.wachtwoorden)
     ) {
-
-        throw new Error(
-            "Het back-upbestand heeft een onbekend formaat."
-        );
-
+        throw new Error("Het back-upbestand heeft een onbekend formaat.");
     }
-
-    if (
-        !Array.isArray(backup.instellingen.salt) ||
-        !backup.instellingen.controle
-    ) {
-
-        throw new Error(
-            "De beveiligingsgegevens in de back-up ontbreken."
-        );
-
-    }
-
-    const salt =
-        new Uint8Array(
-            backup.instellingen.salt
-        );
-
-    const herstelsleutel =
-        await encryptieSleutelMaken(
-            hoofdwachtwoord,
-            salt
-        );
 
     let controle;
 
     try {
-
-        controle =
-            await gegevensOntsleutelen(
-                backup.instellingen.controle,
-                herstelsleutel
-            );
-
-    } catch (fout) {
-
-        throw new Error(
-            "Het hoofdwachtwoord klopt niet of de back-up is beschadigd."
+        controle = await gegevensOntsleutelen(
+            backup.instellingen.controle,
+            kluisSleutel
         );
-
+    } catch (fout) {
+        throw new Error(
+            "Deze back-up hoort niet bij de huidige kluis."
+        );
     }
 
-    if (
-        controle.controle !==
-        KLUIS_CONTROLETEKST
-    ) {
-
+    if (controle.controle !== KLUIS_CONTROLETEKST) {
         throw new Error(
-            "Het hoofdwachtwoord klopt niet."
+            "Deze back-up hoort niet bij de huidige kluis."
         );
-
     }
 
     for (const account of backup.wachtwoorden) {
 
-        if (
-            !account.id ||
-            !account.versleuteld
-        ) {
-
+        if (!account.id || !account.versleuteld) {
             throw new Error(
                 "Er staat een ongeldig account in de back-up."
             );
-
         }
 
         try {
-
-            const gegevens =
-                await gegevensOntsleutelen(
-                    account.versleuteld,
-                    herstelsleutel
-                );
+            const gegevens = await gegevensOntsleutelen(
+                account.versleuteld,
+                kluisSleutel
+            );
 
             if (
                 !gegevens ||
@@ -1013,33 +960,21 @@ async function kluisBackupHerstellen(
                 typeof gegevens.gebruikersnaam !== "string" ||
                 typeof gegevens.wachtwoord !== "string"
             ) {
-
-                throw new Error(
-                    "Ongeldige accountgegevens."
-                );
-
+                throw new Error("Ongeldige accountgegevens.");
             }
 
         } catch (fout) {
-
             throw new Error(
                 "Een account in de back-up kan niet worden ontsleuteld."
             );
-
         }
-
     }
 
     const bestaandeInstellingen =
-        await kluisOphalen(
-            "instellingen",
-            "beveiliging"
-        );
+        await kluisOphalen("instellingen", "beveiliging");
 
     const bestaandeWachtwoorden =
-        await kluisAllesOphalen(
-            "wachtwoorden"
-        );
+        await kluisAllesOphalen("wachtwoorden");
 
     if (
         bestaandeInstellingen ||
@@ -1051,76 +986,41 @@ async function kluisBackupHerstellen(
         );
 
         if (!bevestiging) {
-
             return false;
-
         }
-
     }
 
     await new Promise((resolve, reject) => {
 
-        const transactie =
-            kluisDatabase.transaction(
-                [
-                    "instellingen",
-                    "wachtwoorden"
-                ],
-                "readwrite"
-            );
-
-        const instellingenOpslag =
-            transactie.objectStore(
-                "instellingen"
-            );
-
-        const wachtwoordenOpslag =
-            transactie.objectStore(
-                "wachtwoorden"
-            );
-
-        instellingenOpslag.clear();
-
-        wachtwoordenOpslag.clear();
-
-        instellingenOpslag.put(
-            backup.instellingen
+        const transactie = kluisDatabase.transaction(
+            ["instellingen", "wachtwoorden"],
+            "readwrite"
         );
 
-        backup.wachtwoorden.forEach((account) => {
+        const instellingenOpslag =
+            transactie.objectStore("instellingen");
 
+        const wachtwoordenOpslag =
+            transactie.objectStore("wachtwoorden");
+
+        instellingenOpslag.clear();
+        wachtwoordenOpslag.clear();
+
+        instellingenOpslag.put(backup.instellingen);
+
+        backup.wachtwoorden.forEach(account => {
             wachtwoordenOpslag.put(account);
-
         });
 
-        transactie.oncomplete = () => {
-
-            resolve();
-
-        };
-
-        transactie.onerror = () => {
-
-            reject(transactie.error);
-
-        };
-
-        transactie.onabort = () => {
-
-            reject(transactie.error);
-
-        };
+        transactie.oncomplete = () => resolve();
+        transactie.onerror = () => reject(transactie.error);
+        transactie.onabort = () => reject(transactie.error);
 
     });
-
-    kluisSleutel = herstelsleutel;
-
-    kluisOntgrendeld = true;
 
     kluisTimerOpnieuwStarten();
 
     return true;
-
 }
 // ======================================
 // HOOFDWACHTWOORD CONTROLEREN
@@ -2338,16 +2238,12 @@ const kluisBackupHerstellenKnop =
 const kluisBackupBestand =
     document.getElementById("kluisBackupBestand");
 
-
 kluisBackupHerstellenKnop.addEventListener(
     "click",
     () => {
-
         kluisBackupBestand.click();
-
     }
 );
-
 
 kluisBackupBestand.addEventListener(
     "change",
@@ -2360,27 +2256,18 @@ kluisBackupBestand.addEventListener(
             return;
         }
 
-        const backupHoofdwachtwoord =
-            prompt("Vul het hoofdwachtwoord van je back-up in:");
-
-        if (!backupHoofdwachtwoord) {
-            kluisBackupBestand.value = "";
-            return;
-        }
-
         try {
 
             kluisBackupHerstellenKnop.disabled = true;
 
             const resultaat =
-                await kluisBackupHerstellen(
-                    bestand,
-                    backupHoofdwachtwoord
-                );
+                await kluisBackupHerstellen(bestand);
 
             if (resultaat) {
 
-                alert("Je back-up is succesvol hersteld!");
+                alert(
+                    "Je back-up is succesvol hersteld!"
+                );
 
                 await kluisLijstWeergeven();
 
