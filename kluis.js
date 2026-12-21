@@ -1230,6 +1230,194 @@ async function wachtwoordOpslaan(gegevens) {
 
 }
 
+// ======================================
+// GOOGLE CSV IMPORTEREN
+// ======================================
+
+async function googleWachtwoordenImporteren(bestand) {
+
+    if (!kluisOntgrendeld || !kluisSleutel) {
+        throw new Error(
+            "Ontgrendel eerst de kluis."
+        );
+    }
+
+    if (!bestand) {
+        throw new Error(
+            "Selecteer eerst het Google CSV-bestand."
+        );
+    }
+
+    const tekst = (await bestand.text())
+        .replace(/^\uFEFF/, "");
+
+    // CSV VOLLEDIG INLEZEN
+
+    function csvInlezen(tekst) {
+
+        const rijen = [];
+        let rij = [];
+        let veld = "";
+        let tussenAanhalingstekens = false;
+
+        for (let i = 0; i < tekst.length; i++) {
+
+            const teken = tekst[i];
+
+            if (teken === '"') {
+
+                if (
+                    tussenAanhalingstekens &&
+                    tekst[i + 1] === '"'
+                ) {
+                    veld += '"';
+                    i++;
+                } else {
+                    tussenAanhalingstekens =
+                        !tussenAanhalingstekens;
+                }
+
+            } else if (
+                teken === "," &&
+                !tussenAanhalingstekens
+            ) {
+
+                rij.push(veld);
+                veld = "";
+
+            } else if (
+                (teken === "\n" || teken === "\r") &&
+                !tussenAanhalingstekens
+            ) {
+
+                rij.push(veld);
+                rijen.push(rij);
+
+                rij = [];
+                veld = "";
+
+                if (
+                    teken === "\r" &&
+                    tekst[i + 1] === "\n"
+                ) {
+                    i++;
+                }
+
+            } else {
+
+                veld += teken;
+
+            }
+        }
+
+        if (veld !== "" || rij.length > 0) {
+            rij.push(veld);
+            rijen.push(rij);
+        }
+
+        return rijen;
+    }
+
+    const rijen = csvInlezen(tekst);
+
+    if (rijen.length < 2) {
+        throw new Error(
+            "Het CSV-bestand bevat geen wachtwoorden."
+        );
+    }
+
+    const koppen = rijen[0].map(
+        kop => kop.trim().toLowerCase()
+    );
+
+    const urlIndex = koppen.indexOf("url");
+    const naamIndex = koppen.indexOf("name");
+    const gebruikersnaamIndex =
+        koppen.indexOf("username");
+    const wachtwoordIndex =
+        koppen.indexOf("password");
+
+    if (
+        urlIndex === -1 ||
+        gebruikersnaamIndex === -1 ||
+        wachtwoordIndex === -1
+    ) {
+        throw new Error(
+            "De kolommen van het Google CSV-bestand zijn niet herkend."
+        );
+    }
+
+    const bestaande =
+        await wachtwoordenOphalen();
+
+    const bestaandeAccounts = new Set(
+        bestaande.map(account =>
+            [
+                (account.naam || "").trim().toLowerCase(),
+                (account.gebruikersnaam || "").trim().toLowerCase()
+            ].join("|")
+        )
+    );
+
+    let opgeslagen = 0;
+    let overgeslagen = 0;
+
+    for (const velden of rijen.slice(1)) {
+
+        if (velden.length <= wachtwoordIndex) {
+            continue;
+        }
+
+        const website = velden[urlIndex] || "";
+
+        const gebruikersnaam =
+            velden[gebruikersnaamIndex] || "";
+
+        const wachtwoord =
+            velden[wachtwoordIndex] || "";
+
+        const naam =
+            naamIndex !== -1 && velden[naamIndex]
+                ? velden[naamIndex]
+                : website;
+
+        if (!website || !wachtwoord) {
+            overgeslagen++;
+            continue;
+        }
+
+        const accountSleutel = [
+            naam.trim().toLowerCase(),
+            gebruikersnaam.trim().toLowerCase()
+        ].join("|");
+
+        if (bestaandeAccounts.has(accountSleutel)) {
+            overgeslagen++;
+            continue;
+        }
+
+        const id = crypto.randomUUID();
+
+        await wachtwoordOpslaan({
+
+            id: id,
+            naam: naam,
+            gebruikersnaam: gebruikersnaam,
+            wachtwoord: wachtwoord,
+            aangemaakt: Date.now()
+
+        });
+
+        bestaandeAccounts.add(accountSleutel);
+
+        opgeslagen++;
+    }
+
+    return {
+        opgeslagen: opgeslagen,
+        overgeslagen: overgeslagen
+    };
+}
 
 // ======================================
 // ALLE WACHTWOORDEN OPHALEN
@@ -2290,4 +2478,71 @@ kluisBackupBestand.addEventListener(
 
     }
 );
+
+// ======================================
+// GOOGLE WACHTWOORDEN IMPORTEREN
+// ======================================
+
+const googleWachtwoordenImporterenKnop =
+    document.getElementById(
+        "googleWachtwoordenImporterenKnop"
+    );
+
+const googleWachtwoordenBestand =
+    document.getElementById(
+        "googleWachtwoordenBestand"
+    );
+
+googleWachtwoordenImporterenKnop.addEventListener(
+    "click",
+    () => {
+        googleWachtwoordenBestand.click();
+    }
+);
+
+googleWachtwoordenBestand.addEventListener(
+    "change",
+    async () => {
+
+        const bestand =
+            googleWachtwoordenBestand.files[0];
+
+        if (!bestand) {
+            return;
+        }
+
+        try {
+
+            googleWachtwoordenImporterenKnop.disabled = true;
+
+            const resultaat =
+                await googleWachtwoordenImporteren(bestand);
+
+            alert(
+                resultaat.opgeslagen +
+                " wachtwoorden geïmporteerd.\n" +
+                resultaat.overgeslagen +
+                " regels overgeslagen."
+            );
+
+            await kluisLijstWeergeven();
+
+        } catch (fout) {
+
+            alert(
+                fout.message ||
+                "Het importeren is niet gelukt."
+            );
+
+        } finally {
+
+            googleWachtwoordenImporterenKnop.disabled = false;
+
+            googleWachtwoordenBestand.value = "";
+
+        }
+
+    }
+);
+
 });
