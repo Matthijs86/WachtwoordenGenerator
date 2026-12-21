@@ -3,7 +3,7 @@
 // SERVICE WORKER
 // ======================================
 
-const CACHE_NAME = "wachtwoorden-v11";
+const CACHE_NAME = "wachtwoorden-v12";
 
 const APP_BESTANDEN = [
     "./",
