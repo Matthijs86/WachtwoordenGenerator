@@ -1757,6 +1757,50 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ======================================
+// KLUI ZOEKFUNCTIE
+// ======================================
+
+const kluisZoekenKnop =
+    document.getElementById("kluisZoekenKnop");
+
+const kluisZoekFormulier =
+    document.getElementById("kluisZoekFormulier");
+
+const kluisZoekveld =
+    document.getElementById("kluisZoekveld");
+
+const kluisZoekenWissenKnop =
+    document.getElementById("kluisZoekenWissenKnop");
+
+kluisZoekenKnop.addEventListener("click", () => {
+
+    kluisZoekFormulier.hidden =
+        !kluisZoekFormulier.hidden;
+
+    if (!kluisZoekFormulier.hidden) {
+        kluisZoekveld.focus();
+    } else {
+        kluisZoekveld.value = "";
+        kluisLijstWeergeven();
+    }
+
+});
+
+kluisZoekveld.addEventListener("input", () => {
+    kluisLijstWeergeven();
+});
+
+kluisZoekenWissenKnop.addEventListener("click", () => {
+
+    kluisZoekveld.value = "";
+
+    kluisZoekveld.focus();
+
+    kluisLijstWeergeven();
+
+});
+
+// ======================================
 // ACCOUNTS OPSLAAN EN TONEN
 // ======================================
 
@@ -1772,15 +1816,38 @@ async function kluisLijstWeergeven() {
 
     lijst.replaceChildren();
 
-    const accounts = await wachtwoordenOphalen();
+   let accounts = await wachtwoordenOphalen();
 
-    if (accounts.length === 0) {
+const zoekterm =
+    document.getElementById("kluisZoekveld").value
+        .trim()
+        .toLowerCase();
+
+if (zoekterm) {
+
+    accounts = accounts.filter(account =>
+        (account.naam || "").toLowerCase().includes(zoekterm) ||
+        (account.gebruikersnaam || "").toLowerCase().includes(zoekterm)
+    );
+
+}
+
+   if (accounts.length === 0) {
+
+    if (zoekterm) {
+
+        lijst.textContent =
+            "Geen accounts gevonden.";
+
+    } else {
 
         lijst.textContent =
             "Je hebt nog geen accounts opgeslagen.";
 
-        return;
     }
+
+    return;
+}
 
     accounts.sort((a, b) =>
         a.naam.localeCompare(b.naam)
