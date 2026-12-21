@@ -218,38 +218,7 @@
         </button>  
 
         </section>
-
-
-        <footer>
-
-            <span>
-                Veilig • Simpel • Offline
-            </span>
-
-        </footer>
-
-    </main>
-
-
-    <script>
-
-        window.addEventListener(
-            "load",
-            () => {
-
-                if ("serviceWorker" in navigator) {
-
-                    navigator.serviceWorker
-                        .register("./sw.js");
-
-                }
-
-            }
-        );
-
-    </script>
-
-<!-- ==================================
+        <!-- ==================================
      BEVEILIGDE WACHTWOORDKLUIS
 ================================== -->
 
@@ -515,6 +484,36 @@
 
 </div>
 </section>
+
+<footer>
+
+    <span>
+        Veilig • Simpel • Offline
+    </span>
+
+</footer>
+
+</main>
+
+
+    <script>
+
+        window.addEventListener(
+            "load",
+            () => {
+
+                if ("serviceWorker" in navigator) {
+
+                    navigator.serviceWorker
+                        .register("./sw.js");
+
+                }
+
+            }
+        );
+
+    </script>
+
 
 <script src="kluis.js"></script>
 <script src="script.js"></script>
